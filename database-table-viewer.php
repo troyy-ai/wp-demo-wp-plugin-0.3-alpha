@@ -27,67 +27,6 @@ add_action( 'admin_menu', 'dtv_add_admin_menu' );
 // Hook for enqueueing admin styles and scripts
 add_action( 'admin_enqueue_scripts', 'dtv_enqueue_admin_assets' );
 
-// Hook for handling CSV export
-add_action( 'admin_init', 'dtv_handle_csv_export' );
-
-function dtv_handle_csv_export() {
-    if ( isset( $_GET['dtv_export'] ) && $_GET['dtv_export'] === 'csv' ) {
-        if ( ! current_user_can( 'manage_options' ) ) {
-            return;
-        }
-
-        global $wpdb;
-        $table = isset( $_GET['table'] ) ? sanitize_text_field( $_GET['table'] ) : '';
-        
-        if ( ! $table ) {
-            return;
-        }
-
-        // Validate table exists
-        $tables = $wpdb->get_results( 'SHOW TABLES', ARRAY_N );
-        $valid_tables = array_map( function( $row ) { return $row[0]; }, $tables );
-
-        if ( ! in_array( $table, $valid_tables, true ) ) {
-            wp_die( __( 'Invalid table selected.', 'database-table-viewer' ) );
-        }
-
-        // Fetch columns
-        $columns = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}`" );
-        $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
-        
-        $selected_columns = isset( $_GET['columns'] ) ? (array) $_GET['columns'] : $all_column_names;
-        $selected_columns = array_intersect( $selected_columns, $all_column_names );
-
-        if ( empty( $selected_columns ) ) {
-            $selected_columns = $all_column_names;
-        }
-
-        // Fetch data
-        $cols_sql = '`' . implode( '`, `', array_map( 'esc_sql', $selected_columns ) ) . '`';
-        $query = "SELECT {$cols_sql} FROM `{$table}`";
-        $results = $wpdb->get_results( $query, ARRAY_A );
-
-        // Set headers
-        header( 'Content-Type: text/csv' );
-        header( 'Content-Disposition: attachment; filename="' . $table . '_export_' . date( 'Y-m-d' ) . '.csv"' );
-        header( 'Pragma: no-cache' );
-        header( 'Expires: 0' );
-
-        $output = fopen( 'php://output', 'w' );
-
-        // Output column headers
-        fputcsv( $output, $selected_columns );
-
-        // Output rows
-        foreach ( $results as $row ) {
-            fputcsv( $output, $row );
-        }
-
-        fclose( $output );
-        exit;
-    }
-}
-
 // Action function to enqueue admin styles and scripts
 function dtv_enqueue_admin_assets( $hook ) {
     $allowed_hooks = array(
