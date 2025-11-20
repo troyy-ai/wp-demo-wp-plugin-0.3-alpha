@@ -1,0 +1,164 @@
+/*
+ * Database Table Viewer Admin Styles
+ */
+
+#dtv_table_select {
+    min-width: 200px;
+}
+
+.wp-list-table thead th {
+    background-color: #142c3d;
+    color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.read-more,
+.show-less {
+    cursor: pointer;
+    color: #02893f;
+    text-decoration: underline;
+}
+
+.read-more:hover,
+.show-less:hover {
+    color: #0d4671;
+}
+
+.dtv-table-container {
+    overflow: auto;
+    max-height: 500px;
+    /* Approx 10-12 lines */
+    margin-bottom: 20px;
+    border: 1px solid #c3c4c7;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+}
+
+.dtv-table-container table {
+    min-width: 1200px;
+    table-layout: auto;
+    border: none;
+    /* Remove border to avoid double borders with container */
+}
+
+/* Button Styling */
+.wrap .button-primary {
+    background-color: #1d2327;
+    border-color: #1d2327;
+    color: #fff;
+}
+
+.wrap .button-primary:hover,
+.wrap .button-primary:focus {
+    background-color: #2c3338;
+    border-color: #2c3338;
+    color: #fff;
+}
+
+.dtv-db-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.dtv-stat-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    padding: 15px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+}
+
+.dtv-stat-card h3 {
+    margin-top: 0;
+    border-bottom: 1px solid #f0f0f1;
+    padding-bottom: 10px;
+}
+
+.dtv-stat-card ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.dtv-collapsible {
+    margin-bottom: 15px;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    padding: 10px;
+    margin-top: 20px;
+}
+
+.dtv-collapsible summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.dtv-operations-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.dtv-operation-row {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    padding: 20px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+    gap: 20px;
+}
+
+.dtv-op-action {
+    flex-shrink: 0;
+}
+
+.dtv-op-stats {
+    flex-shrink: 0;
+    min-width: 200px;
+    background: #f6f7f7;
+    padding: 10px;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    font-size: 13px;
+    margin: 0;
+}
+
+.dtv-op-desc {
+    flex-grow: 1;
+}
+
+.dtv-op-desc h3 {
+    margin-top: 0;
+    margin-bottom: 5px;
+}
+
+.dtv-op-desc p {
+    margin: 0;
+    color: #646970;
+}
+
+.dtv-op-stats code {
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid #dcdcde;
+}
+
+.dtv-op-action .button {
+    background-color: #1d2327;
+    color: #fff;
+    border-color: #1d2327;
+}
+
+.dtv-op-action .button:hover {
+    background-color: #2c3338;
+    border-color: #2c3338;
+    color: #fff;
+}
+
+.widefat thead tr th {
+    color: #ffffff;
+}

@@ -1,0 +1,314 @@
+<?php
+/**
+ * Plugin Name: Database Table Viewer
+ * Plugin URI: https://miriad.eu
+ * Description: A plugin to view database tables in the WordPress admin dashboard.
+ * Version: 0.1-alpha
+ * Author: Dan S.
+ * Author URI: https://miriad.eu
+ * Author Email: hello@miriad.eu
+ * License: GPL2
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: database-table-viewer
+ * Domain Path: /languages
+ * Requires at least: 6.0
+ * Requires PHP: 8.4
+ */
+
+// If this file is called directly, abort.
+if ( ! defined( 'WPINC' ) ) {
+    die;
+}
+
+// Hook for adding admin menus
+add_action( 'admin_menu', 'dtv_add_admin_menu' );
+
+// Hook for enqueueing admin styles and scripts
+add_action( 'admin_enqueue_scripts', 'dtv_enqueue_admin_assets' );
+
+// Action function to enqueue admin styles and scripts
+function dtv_enqueue_admin_assets( $hook ) {
+    $allowed_hooks = array(
+        'toplevel_page_database-table-viewer',
+        'db-table-viewer_page_dtv-db-operations',
+        'database-table-viewer_page_dtv-db-operations' // Covering potential hook variations
+    );
+
+    if ( ! in_array( $hook, $allowed_hooks ) ) {
+        return;
+    }
+    wp_enqueue_style(
+        'dtv-admin-styles',
+        plugin_dir_url( __FILE__ ) . 'css/style.css',
+        array(),
+        '0.1-alpha'
+    );
+    wp_enqueue_script(
+        'dtv-admin-script',
+        plugin_dir_url( __FILE__ ) . 'js/main.js',
+        array(),
+        '0.1-alpha',
+        true
+    );
+}
+
+// Action function to add the menu page
+function dtv_add_admin_menu() {
+    add_menu_page(
+        __( 'Database Table Viewer', 'database-table-viewer' ),
+        __( 'DB Table Viewer', 'database-table-viewer' ),
+        'manage_options',
+        'database-table-viewer',
+        'dtv_admin_page_content',
+        'dashicons-database-view'
+    );
+    add_submenu_page(
+        'database-table-viewer',
+        __( 'DB Operations', 'database-table-viewer' ),
+        __( 'DB Operations', 'database-table-viewer' ),
+        'manage_options',
+        'dtv-db-operations',
+        'dtv_operations_page_content'
+    );
+}
+
+// Helper function to format size
+function dtv_format_size( $bytes ) {
+    if ( $bytes >= 1073741824 ) {
+        return number_format( $bytes / 1073741824, 2 ) . ' GB';
+    } elseif ( $bytes >= 1048576 ) {
+        return number_format( $bytes / 1048576, 2 ) . ' MB';
+    } elseif ( $bytes >= 1024 ) {
+        return number_format( $bytes / 1024, 2 ) . ' KB';
+    } elseif ( $bytes > 1 ) {
+        return $bytes . ' bytes';
+    } elseif ( $bytes == 1 ) {
+        return $bytes . ' byte';
+    } else {
+        return '0 bytes';
+    }
+}
+
+// Include operations logic
+require_once plugin_dir_path( __FILE__ ) . 'includes/db-operations.php';
+
+// Function to display the admin page content
+function dtv_admin_page_content() {
+    global $wpdb;
+    $tables = $wpdb->get_results( 'SHOW TABLES' );
+    $tables_in_db = 'Tables_in_' . DB_NAME;
+    $selected_table = isset( $_GET['table'] ) ? sanitize_text_field( $_GET['table'] ) : '';
+    ?>
+    <div class="wrap">
+        <h1><?php _e( 'Database Table Viewer', 'database-table-viewer' ); ?></h1>
+        <form method="get">
+            <input type="hidden" name="page" value="database-table-viewer">
+            <label for="dtv_table_select"><?php _e( 'Select a table:', 'database-table-viewer' ); ?></label>
+            <select name="table" id="dtv_table_select">
+                <option value=""><?php _e( 'Select a table', 'database-table-viewer' ); ?></option>
+                <?php foreach ( $tables as $table ) : ?>
+                    <option value="<?php echo esc_attr( $table->$tables_in_db ); ?>" <?php selected( $selected_table, $table->$tables_in_db ); ?>><?php echo esc_html( $table->$tables_in_db ); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <input type="submit" value="<?php _e( 'View Table', 'database-table-viewer' ); ?>" class="button button-primary">
+        </form>
+
+        <?php
+        // Fetch database stats
+        $table_status = $wpdb->get_results( 'SHOW TABLE STATUS', ARRAY_A );
+        $total_size = 0;
+        $total_tables = count( $table_status );
+        $largest_tables = array();
+
+        foreach ( $table_status as $status ) {
+            $size = $status['Data_length'] + $status['Index_length'];
+            $total_size += $size;
+            $largest_tables[] = array(
+                'name' => $status['Name'],
+                'size' => $size
+            );
+        }
+
+        // Sort by size descending
+        usort( $largest_tables, function( $a, $b ) {
+            return $b['size'] - $a['size'];
+        });
+        $largest_tables = array_slice( $largest_tables, 0, 3 );
+        ?>
+
+        <details class="dtv-collapsible" open>
+            <summary><?php _e( 'Database Statistics', 'database-table-viewer' ); ?></summary>
+            <div class="dtv-db-stats" style="margin-top: 10px;">
+                <div class="dtv-stat-card">
+                    <h3><?php _e( 'Database Overview', 'database-table-viewer' ); ?></h3>
+                    <p><strong><?php _e( 'Total Tables:', 'database-table-viewer' ); ?></strong> <?php echo intval( $total_tables ); ?></p>
+                    <p><strong><?php _e( 'Total Size:', 'database-table-viewer' ); ?></strong> <?php echo dtv_format_size( $total_size ); ?></p>
+                    <p><strong><?php _e( 'Database Software:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $wpdb->get_var( "SELECT VERSION()" ) ); ?></p>
+                </div>
+                <div class="dtv-stat-card">
+                    <h3><?php _e( 'Largest Tables', 'database-table-viewer' ); ?></h3>
+                    <ul>
+                        <?php foreach ( $largest_tables as $table ) : ?>
+                            <li>
+                                <strong><?php echo esc_html( $table['name'] ); ?>:</strong> <?php echo dtv_format_size( $table['size'] ); ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            </div>
+        </details>
+
+        <?php if ( $selected_table ) : ?>
+            <h2><?php echo esc_html( $selected_table ); ?></h2>
+            <?php
+            $table_exists = false;
+            foreach ( $tables as $table ) {
+                if ( $table->$tables_in_db === $selected_table ) {
+                    $table_exists = true;
+                    break;
+                }
+            }
+
+            if ( ! $table_exists ) {
+                echo '<div class="error"><p>' . __( 'Invalid table selected.', 'database-table-viewer' ) . '</p></div>';
+            } else {
+                // Get selected table stats
+                $selected_table_stats = null;
+                foreach ( $table_status as $status ) {
+                    if ( $status['Name'] === $selected_table ) {
+                        $selected_table_stats = $status;
+                        break;
+                    }
+                }
+
+                if ( $selected_table_stats ) :
+                ?>
+                <details class="dtv-collapsible" open>
+                    <summary><?php _e( 'Table Details', 'database-table-viewer' ); ?></summary>
+                    <div class="dtv-table-details" style="margin-top: 10px;">
+                        <ul style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0;">
+                            <li><strong><?php _e( 'Rows:', 'database-table-viewer' ); ?></strong> <?php echo number_format( $selected_table_stats['Rows'] ); ?></li>
+                            <li><strong><?php _e( 'Size:', 'database-table-viewer' ); ?></strong> <?php echo dtv_format_size( $selected_table_stats['Data_length'] + $selected_table_stats['Index_length'] ); ?></li>
+                            <li><strong><?php _e( 'Engine:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $selected_table_stats['Engine'] ); ?></li>
+                            <li><strong><?php _e( 'Collation:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $selected_table_stats['Collation'] ); ?></li>
+                        </ul>
+                    </div>
+                </details>
+                <?php
+                endif;
+
+                // Fetch all columns
+                $columns = $wpdb->get_results( "SHOW COLUMNS FROM `{$selected_table}`" );
+                $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
+
+                // Handle column selection
+                $selected_columns = isset( $_GET['columns'] ) ? (array) $_GET['columns'] : $all_column_names;
+                // Sanitize selected columns
+                $selected_columns = array_intersect( $selected_columns, $all_column_names );
+                
+                if ( empty( $selected_columns ) ) {
+                    $selected_columns = $all_column_names;
+                }
+
+                // Column Selector UI
+                ?>
+                <details class="dtv-collapsible">
+                    <summary><?php _e( 'Manage Columns', 'database-table-viewer' ); ?></summary>
+                    <form method="get" style="margin-top: 10px;">
+                        <input type="hidden" name="page" value="database-table-viewer">
+                        <input type="hidden" name="table" value="<?php echo esc_attr( $selected_table ); ?>">
+                        
+                        <div style="margin-bottom: 10px;">
+                            <button type="button" id="dtv-select-all" class="button button-small"><?php _e( 'Select All', 'database-table-viewer' ); ?></button>
+                            <button type="button" id="dtv-deselect-all" class="button button-small"><?php _e( 'Deselect All', 'database-table-viewer' ); ?></button>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;">
+                            <?php foreach ( $all_column_names as $col_name ) : ?>
+                                <label>
+                                    <input type="checkbox" name="columns[]" class="dtv-column-checkbox" value="<?php echo esc_attr( $col_name ); ?>" <?php checked( in_array( $col_name, $selected_columns ) ); ?>>
+                                    <?php echo esc_html( $col_name ); ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <p class="submit">
+                            <input type="submit" value="<?php _e( 'Apply Columns', 'database-table-viewer' ); ?>" class="button button-secondary">
+                        </p>
+                    </form>
+                </details>
+                <?php
+
+                $paged = isset( $_GET['paged'] ) ? max( 1, intval( $_GET['paged'] ) ) : 1;
+                $per_page = 100;
+                $offset = ( $paged - 1 ) * $per_page;
+                
+                // Construct query with selected columns
+                $cols_sql = '`' . implode( '`, `', array_map( 'esc_sql', $selected_columns ) ) . '`';
+                $query = $wpdb->prepare( "SELECT {$cols_sql} FROM `{$selected_table}` LIMIT %d OFFSET %d", $per_page, $offset );
+                $results = $wpdb->get_results( $query, ARRAY_A );
+
+                if ( $wpdb->last_error ) {
+                    echo '<div class="error"><p>' . esc_html( $wpdb->last_error ) . '</p></div>';
+                } else {
+                    $total_rows = $wpdb->get_var( "SELECT COUNT(*) FROM `{$selected_table}`" );
+                    $total_pages = ceil( $total_rows / $per_page );
+
+                    if ( $results ) :
+            ?>
+                <div class="dtv-table-container">
+                    <table class="wp-list-table widefat striped">
+                        <thead>
+                            <tr>
+                                <?php foreach ( $selected_columns as $col_name ) : ?>
+                                    <th><?php echo esc_html( $col_name ); ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ( $results as $row ) : ?>
+                                <tr>
+                                    <?php foreach ( $row as $key => $value ) : ?>
+                                        <td>
+                                            <?php
+                                            $content = esc_html( $value );
+                                            if ( strlen( $content ) > 100 ) {
+                                                $short_content = substr( $content, 0, 100 );
+                                                echo '<span>' . $short_content . '... <a href="#" class="read-more">' . __( 'Read more', 'database-table-viewer' ) . '</a></span>';
+                                                echo '<span style="display: none;">' . $content . ' <a href="#" class="show-less">' . __( 'Show less', 'database-table-viewer' ) . '</a></span>';
+                                            } else {
+                                                echo $content;
+                                            }
+                                            ?>
+                                        </td>
+                                    <?php endforeach; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <?php
+                if ( $total_pages > 1 ) {
+                    $page_links = paginate_links( array(
+                        'base' => add_query_arg( 'paged', '%#%' ),
+                        'format' => '',
+                        'prev_text' => __( '&laquo;', 'database-table-viewer' ),
+                        'next_text' => __( '&raquo;', 'database-table-viewer' ),
+                        'total' => $total_pages,
+                        'current' => $paged
+                    ) );
+
+                    if ( $page_links ) {
+                        echo '<div class="tablenav"><div class="tablenav-pages" style="margin: 1em 0">' . $page_links . '</div></div>';
+                    }
+                }
+                ?>
+            <?php else : ?>
+                <p><?php _e( 'No data in this table.', 'database-table-viewer' ); ?></p>
+            <?php endif; ?>
+                <?php } ?>
+            <?php } ?>
+        <?php endif; ?>
+    </div>
+    <?php
+}
