@@ -57,7 +57,7 @@ function dtv_handle_csv_export() {
         }
 
         // Fetch columns
-        $columns = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM `%s`", $table ) );
+        $columns = $wpdb->get_results( "SHOW COLUMNS FROM `" . esc_sql( $table ) . "`" );
         $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
         
         $selected_columns = isset( $_GET['columns'] ) ? (array) $_GET['columns'] : $all_column_names;
@@ -279,7 +279,7 @@ function dtv_admin_page_content() {
                 }
 
                 // Fetch all columns
-                $columns = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM `%s`", $selected_table ) );
+                $columns = $wpdb->get_results( "SHOW COLUMNS FROM `" . esc_sql( $selected_table ) . "`" );
                 $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
 
                 // Handle column selection
