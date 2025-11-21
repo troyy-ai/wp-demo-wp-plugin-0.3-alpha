@@ -101,13 +101,6 @@ function dtv_operations_page_content() {
             <h1><?php _e( 'Database Operations', 'database-table-viewer' ); ?></h1>
             <a href="<?php echo esc_url( add_query_arg( array() ) ); ?>" class="button"><?php _e( 'Refresh Stats', 'database-table-viewer' ); ?></a>
         </div>
-
-        <div class="notice notice-warning inline">
-            <p>
-                <strong><?php _e( 'Warning:', 'database-table-viewer' ); ?></strong> 
-                <?php _e( 'These operations modify your database. Please ensure you have a full backup before proceeding. This action cannot be undone.', 'database-table-viewer' ); ?>
-            </p>
-        </div>
         
         <?php if ( $message ) : ?>
             <div class="updated notice is-dismissible"><p><?php echo esc_html( $message ); ?></p></div>
