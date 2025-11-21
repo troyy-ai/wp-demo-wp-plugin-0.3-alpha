@@ -12,7 +12,30 @@ A plugin to view database tables in the WordPress admin dashboard.
 
 == Description ==
 
-Database Table Viewer allows administrators to easily view the contents of their WordPress database tables directly from the admin dashboard. It provides a clean and simple interface to select tables and browse their data.
+Database Table Viewer allows administrators to easily view the contents of their WordPress database tables directly from the admin dashboard. It provides a clean and simple interface to select tables, browse data, perform maintenance, and create backups.
+
+== Features ==
+
+**🔍 Table Inspector**
+*   **View Data**: Browse raw data from any database table.
+*   **Inspect Structure**: View column types, keys, and defaults.
+*   **Export**: Download table data to CSV format.
+
+**🛠️ Database Operations**
+*   **Optimization**: Run `OPTIMIZE TABLE` to reclaim space.
+*   **Cleanup**: Delete expired transients and spam comments.
+*   **Maintenance**: Remove post revisions to reduce database bloat.
+
+**💾 Backup & Restore**
+*   **Full Backup**: Create complete SQL dumps of your database.
+*   **Secure Storage**: Backups are stored in randomized, protected directories.
+*   **Download**: Securely download backups from the dashboard.
+
+**🛡️ Security & Monitoring**
+*   **Active Protection**: Automatic `.htaccess` generation and Nginx guidance.
+*   **Health Checks**: Active HTTP probes to verify backup directory security.
+*   **Disk Monitoring**: Real-time disk space usage and low-space warnings.
+*   **Hardened**: Strict SQL injection prevention and CSRF protection.
 
 == Installation ==
 
