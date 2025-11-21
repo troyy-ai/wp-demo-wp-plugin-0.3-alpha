@@ -105,9 +105,26 @@ function dtv_operations_page_content() {
 
     ?>
     <div class="wrap">
+        <h1><?php _e( 'Database Operations', 'database-table-viewer' ); ?></h1>
         <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h1><?php _e( 'Database Operations', 'database-table-viewer' ); ?></h1>
+            
             <a href="<?php echo esc_url( add_query_arg( array() ) ); ?>" class="button"><?php _e( 'Refresh Stats', 'database-table-viewer' ); ?></a>
+        </div>
+        
+        <!-- Warning Notice -->
+        <div class="notice notice-warning" style="border-left-color: #dc3232; margin-top: 20px;">
+            <h2 style="margin-top: 0.5em;">⚠️ <?php _e( 'Important: Read Before Proceeding', 'database-table-viewer' ); ?></h2>
+            <p><strong><?php _e( 'Database operations can permanently modify or delete data.', 'database-table-viewer' ); ?></strong></p>
+            <ul style="list-style: disc; margin-left: 20px;">
+                <li><?php _e( 'Always create a complete database backup before running any operations.', 'database-table-viewer' ); ?></li>
+                <li><?php _e( 'Some operations (like deleting transients or revisions) cannot be undone.', 'database-table-viewer' ); ?></li>
+                <li><?php _e( 'Test operations on a staging environment first if possible.', 'database-table-viewer' ); ?></li>
+                <li><?php _e( 'Optimize operations may temporarily lock tables and affect site performance.', 'database-table-viewer' ); ?></li>
+            </ul>
+            <p style="margin-bottom: 0.5em;">
+                <strong><?php _e( 'Recommended backup plugins:', 'database-table-viewer' ); ?></strong>
+                UpdraftPlus, BackWPup, or use your hosting provider's backup tools.
+            </p>
         </div>
         
         <?php if ( $message ) : ?>
