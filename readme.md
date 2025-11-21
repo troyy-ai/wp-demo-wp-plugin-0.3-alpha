@@ -60,6 +60,19 @@
 
 ## Changelog
 
+### 0.5-beta
+
+- Security: Fixed critical SQL injection vulnerabilities.
+    
+- Security: Added CSRF protection to CSV export.
+    
+- Security: Added capability checks to all admin functions.
+    
+- Improvement: Added warning notice to DB Operations page.
+    
+- Fix: Resolved "Unknown column" error in table viewer.
+    
+
 ### 0.3-alpha
 
 - Security improvements: Added nonce verification, capability checks, and input sanitization/validation.

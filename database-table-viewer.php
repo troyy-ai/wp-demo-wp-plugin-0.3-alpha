@@ -3,7 +3,7 @@
  * Plugin Name: Database Table Viewer
  * Plugin URI: https://miriad.eu
  * Description: A plugin to view database tables in the WordPress admin dashboard.
- * Version: 0.3-alpha
+ * Version: 0.5-beta
  * Author: Dan S.
  * Author URI: https://miriad.eu
  * Author Email: hello@miriad.eu
@@ -108,13 +108,13 @@ function dtv_enqueue_admin_assets( $hook ) {
         'dtv-admin-styles',
         plugin_dir_url( __FILE__ ) . 'css/style.css',
         array(),
-        '0.3-alpha'
+        '0.5-beta'
     );
     wp_enqueue_script(
         'dtv-admin-script',
         plugin_dir_url( __FILE__ ) . 'js/main.js',
         array(),
-        '0.3-alpha',
+        '0.5-beta',
         true
     );
 }
