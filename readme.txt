@@ -4,7 +4,7 @@ Tags: database, table, viewer, admin, debug
 Requires at least: 5.8
 Tested up to: 6.8.3
 Requires PHP: 7.4
-Stable tag: 0.2-alpha
+Stable tag: 0.3-alpha
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,10 @@ Database Table Viewer allows administrators to easily view and inspect database 
     - ⚠️ _Always backup your database before performing bulk operations._
 
 == Changelog ==
+
+= 0.3-alpha =
+*   Security improvements: Added nonce verification, capability checks, and input sanitization/validation.
+*   Code cleanup and standardization.
 
 = 0.2-alpha =
 *   Added CSV export functionality.

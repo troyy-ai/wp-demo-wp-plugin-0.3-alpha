@@ -60,6 +60,12 @@
 
 ## Changelog
 
+### 0.3-alpha
+
+- Security improvements: Added nonce verification, capability checks, and input sanitization/validation.
+
+- Code cleanup and standardization.
+
 ### 0.2-alpha
 
 - Added CSV export functionality.
