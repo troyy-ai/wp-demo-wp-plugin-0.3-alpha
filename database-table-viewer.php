@@ -3,7 +3,7 @@
  * Plugin Name: Database Table Viewer
  * Plugin URI: https://miriad.eu
  * Description: A plugin to view database tables in the WordPress admin dashboard.
- * Version: 0.5-beta
+ * Version: 0.6-beta
  * Author: Dan S.
  * Author URI: https://miriad.eu
  * Author Email: hello@miriad.eu
@@ -137,6 +137,14 @@ function dtv_add_admin_menu() {
         'dtv-db-operations',
         'dtv_operations_page_content'
     );
+    add_submenu_page(
+        'database-table-viewer',
+        __( 'DB Backup', 'database-table-viewer' ),
+        __( 'DB Backup', 'database-table-viewer' ),
+        'manage_options',
+        'dtv-db-backup',
+        'dtv_backup_page_content'
+    );
 }
 
 // Helper function to format size
@@ -158,6 +166,7 @@ function dtv_format_size( $bytes ) {
 
 // Include operations logic
 require_once plugin_dir_path( __FILE__ ) . 'includes/db-operations.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/db-backup.php';
 
 // Function to display the admin page content
 function dtv_admin_page_content() {

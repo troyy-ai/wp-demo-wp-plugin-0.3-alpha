@@ -60,18 +60,22 @@
 
 ## Changelog
 
-### 0.5-beta
+### 0.6-beta
+*   **New Feature**: Added "DB Backup" page for creating full database SQL dumps.
+*   **Security**: Randomized backup directory names to prevent URL guessing.
+*   **Security**: Active HTTP security check to verify backup directory protection.
+*   **Security**: Automatic `.htaccess` generation for Apache and guidance for Nginx.
+*   **Enhancement**: Added disk space monitoring and low space warnings.
+*   **Enhancement**: Added "Storage & Security" dashboard with backup path and security status.
 
-- Security: Fixed critical SQL injection vulnerabilities.
-    
-- Security: Added CSRF protection to CSV export.
-    
-- Security: Added capability checks to all admin functions.
-    
-- Improvement: Added warning notice to DB Operations page.
-    
-- Fix: Resolved "Unknown column" error in table viewer.
-    
+### 0.5-beta
+*   **Security**: Implemented strict table name validation and whitelisting to prevent SQL injection.
+*   **Security**: Added nonce verification for CSV export to prevent CSRF attacks.
+*   **Security**: Added capability checks (`manage_options`) to all admin pages and export functions.
+*   **Security**: Added `esc_sql()` escaping for all dynamic table and column names.
+*   **Fix**: Resolved "Unknown column" error in `SHOW COLUMNS` query by fixing quoting.
+*   **Enhancement**: Added warning notice to "DB Operations" page regarding data loss risks.
+*   **Enhancement**: Added CSV export filename sanitization./validation.
 
 ### 0.3-alpha
 
