@@ -5,6 +5,11 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 function dtv_operations_page_content() {
+    // Check user capabilities
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_die( __( 'You do not have sufficient permissions to access this page.', 'database-table-viewer' ) );
+    }
+
     global $wpdb;
     $message = '';
 
@@ -33,7 +38,10 @@ function dtv_operations_page_content() {
                 $tables = $wpdb->get_results( 'SHOW TABLES', ARRAY_N );
                 $tables = array_map( function( $row ) { return $row[0]; }, $tables );
                 foreach ( $tables as $table ) {
-                    $wpdb->query( "OPTIMIZE TABLE `{$table}`" );
+                    // Additional validation: ensure table name is alphanumeric with underscores
+                    if ( preg_match( '/^[a-zA-Z0-9_]+$/', $table ) ) {
+                        $wpdb->query( "OPTIMIZE TABLE `" . esc_sql( $table ) . "`" );
+                    }
                 }
                 $message = __( 'Database optimized successfully.', 'database-table-viewer' );
                 break;

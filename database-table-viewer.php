@@ -32,8 +32,13 @@ add_action( 'admin_init', 'dtv_handle_csv_export' );
 
 function dtv_handle_csv_export() {
     if ( isset( $_GET['dtv_export'] ) && $_GET['dtv_export'] === 'csv' ) {
+        // Verify nonce
+        if ( ! isset( $_GET['dtv_export_nonce'] ) || ! wp_verify_nonce( $_GET['dtv_export_nonce'], 'dtv_csv_export' ) ) {
+            wp_die( __( 'Security check failed.', 'database-table-viewer' ) );
+        }
+
         if ( ! current_user_can( 'manage_options' ) ) {
-            return;
+            wp_die( __( 'Insufficient permissions.', 'database-table-viewer' ) );
         }
 
         global $wpdb;
@@ -43,8 +48,16 @@ function dtv_handle_csv_export() {
             return;
         }
 
+        // Validate table exists in database
+        $tables = $wpdb->get_results( 'SHOW TABLES', ARRAY_N );
+        $valid_tables = array_map( function( $row ) { return $row[0]; }, $tables );
+        
+        if ( ! in_array( $table, $valid_tables, true ) ) {
+            wp_die( __( 'Invalid table name.', 'database-table-viewer' ) );
+        }
+
         // Fetch columns
-        $columns = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}`" );
+        $columns = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM `%s`", $table ) );
         $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
         
         $selected_columns = isset( $_GET['columns'] ) ? (array) $_GET['columns'] : $all_column_names;
@@ -56,12 +69,12 @@ function dtv_handle_csv_export() {
 
         // Fetch data
         $cols_sql = '`' . implode( '`, `', array_map( 'esc_sql', $selected_columns ) ) . '`';
-        $query = "SELECT {$cols_sql} FROM `{$table}`";
+        $query = "SELECT {$cols_sql} FROM `" . esc_sql( $table ) . "`";
         $results = $wpdb->get_results( $query, ARRAY_A );
 
         // Set headers
         header( 'Content-Type: text/csv' );
-        header( 'Content-Disposition: attachment; filename="' . $table . '_export_' . date( 'Y-m-d' ) . '.csv"' );
+        header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $table . '_export_' . date( 'Y-m-d' ) ) . '.csv"' );
         header( 'Pragma: no-cache' );
         header( 'Expires: 0' );
 
@@ -148,6 +161,11 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/db-operations.php';
 
 // Function to display the admin page content
 function dtv_admin_page_content() {
+    // Check user capabilities
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_die( __( 'You do not have sufficient permissions to access this page.', 'database-table-viewer' ) );
+    }
+
     global $wpdb;
     $tables = $wpdb->get_results( 'SHOW TABLES' );
     $tables_in_db = 'Tables_in_' . DB_NAME;
@@ -251,8 +269,17 @@ function dtv_admin_page_content() {
                 <?php
                 endif;
 
+                // Validate selected table exists
+                $all_tables = $wpdb->get_results( 'SHOW TABLES', ARRAY_N );
+                $valid_tables = array_map( function( $row ) { return $row[0]; }, $all_tables );
+                
+                if ( ! in_array( $selected_table, $valid_tables, true ) ) {
+                    echo '<div class="error"><p>' . __( 'Invalid table selected.', 'database-table-viewer' ) . '</p></div>';
+                    return;
+                }
+
                 // Fetch all columns
-                $columns = $wpdb->get_results( "SHOW COLUMNS FROM `{$selected_table}`" );
+                $columns = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM `%s`", $selected_table ) );
                 $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
 
                 // Handle column selection
@@ -288,6 +315,7 @@ function dtv_admin_page_content() {
                         <p class="submit">
                             <input type="submit" value="<?php _e( 'Apply Columns', 'database-table-viewer' ); ?>" class="button button-secondary">
                             <button type="submit" name="dtv_export" value="csv" class="button button-primary"><?php _e( 'Export CSV', 'database-table-viewer' ); ?></button>
+                            <input type="hidden" name="dtv_export_nonce" value="<?php echo esc_attr( wp_create_nonce( 'dtv_csv_export' ) ); ?>">
                         </p>
                     </form>
                 </details>
@@ -299,13 +327,13 @@ function dtv_admin_page_content() {
                 
                 // Construct query with selected columns
                 $cols_sql = '`' . implode( '`, `', array_map( 'esc_sql', $selected_columns ) ) . '`';
-                $query = $wpdb->prepare( "SELECT {$cols_sql} FROM `{$selected_table}` LIMIT %d OFFSET %d", $per_page, $offset );
+                $query = $wpdb->prepare( "SELECT {$cols_sql} FROM `" . esc_sql( $selected_table ) . "` LIMIT %d OFFSET %d", $per_page, $offset );
                 $results = $wpdb->get_results( $query, ARRAY_A );
 
                 if ( $wpdb->last_error ) {
                     echo '<div class="error"><p>' . esc_html( $wpdb->last_error ) . '</p></div>';
                 } else {
-                    $total_rows = $wpdb->get_var( "SELECT COUNT(*) FROM `{$selected_table}`" );
+                    $total_rows = $wpdb->get_var( "SELECT COUNT(*) FROM `" . esc_sql( $selected_table ) . "`" );
                     $total_pages = ceil( $total_rows / $per_page );
 
                     if ( $results ) :
