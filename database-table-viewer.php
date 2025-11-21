@@ -43,6 +43,14 @@ function dtv_handle_csv_export() {
             return;
         }
 
+        // Validate table exists
+        $tables = $wpdb->get_results( 'SHOW TABLES', ARRAY_N );
+        $valid_tables = array_map( function( $row ) { return $row[0]; }, $tables );
+
+        if ( ! in_array( $table, $valid_tables, true ) ) {
+            wp_die( __( 'Invalid table selected.', 'database-table-viewer' ) );
+        }
+
         // Fetch columns
         $columns = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}`" );
         $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
