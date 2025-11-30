@@ -21,6 +21,9 @@ if ( ! defined( 'WPINC' ) ) {
     die;
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching -- This plugin displays real-time database contents; caching would be counterproductive
+
+
 // Hook for adding admin menus
 add_action( 'admin_menu', 'dtv_add_admin_menu' );
 
@@ -33,16 +36,16 @@ add_action( 'admin_init', 'dtv_handle_csv_export' );
 function dtv_handle_csv_export() {
     if ( isset( $_GET['dtv_export'] ) && $_GET['dtv_export'] === 'csv' ) {
         // Verify nonce
-        if ( ! isset( $_GET['dtv_export_nonce'] ) || ! wp_verify_nonce( $_GET['dtv_export_nonce'], 'dtv_csv_export' ) ) {
-            wp_die( __( 'Security check failed.', 'database-table-viewer' ) );
+        if ( ! isset( $_GET['dtv_export_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_GET['dtv_export_nonce'] ), 'dtv_csv_export' ) ) {
+            wp_die( esc_html__( 'Security check failed.', 'database-table-viewer' ) );
         }
 
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( __( 'Insufficient permissions.', 'database-table-viewer' ) );
+            wp_die( esc_html__( 'Insufficient permissions.', 'database-table-viewer' ) );
         }
 
         global $wpdb;
-        $table = isset( $_GET['table'] ) ? sanitize_text_field( $_GET['table'] ) : '';
+        $table = isset( $_GET['table'] ) ? sanitize_text_field( wp_unslash( $_GET['table'] ) ) : '';
         
         if ( ! $table ) {
             return;
@@ -53,28 +56,44 @@ function dtv_handle_csv_export() {
         $valid_tables = array_map( function( $row ) { return $row[0]; }, $tables );
         
         if ( ! in_array( $table, $valid_tables, true ) ) {
-            wp_die( __( 'Invalid table name.', 'database-table-viewer' ) );
+            wp_die( esc_html__( 'Invalid table name.', 'database-table-viewer' ) );
         }
+        // Untaint $table by re-assigning from whitelist
+        $table = $valid_tables[ array_search( $table, $valid_tables ) ];
 
         // Fetch columns
         $columns = $wpdb->get_results( "SHOW COLUMNS FROM `" . esc_sql( $table ) . "`" );
         $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
         
-        $selected_columns = isset( $_GET['columns'] ) ? (array) $_GET['columns'] : $all_column_names;
+        $selected_columns = isset( $_GET['columns'] ) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_GET['columns'] ) ) : $all_column_names;
         $selected_columns = array_intersect( $selected_columns, $all_column_names );
+
+        // Untaint selected columns
+        $valid_selected_columns = array();
+        foreach ( $selected_columns as $col ) {
+            if ( in_array( $col, $all_column_names, true ) ) {
+                $valid_selected_columns[] = $col;
+            }
+        }
+        $selected_columns = $valid_selected_columns;
 
         if ( empty( $selected_columns ) ) {
             $selected_columns = $all_column_names;
         }
 
         // Fetch data
-        $cols_sql = '`' . implode( '`, `', array_map( 'esc_sql', $selected_columns ) ) . '`';
-        $query = "SELECT {$cols_sql} FROM `" . esc_sql( $table ) . "`";
+        $escaped_cols = array_map( 'esc_sql', $selected_columns );
+        $cols_sql = '`' . implode( '`, `', $escaped_cols ) . '`';
+        $escaped_table = esc_sql( $table );
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Identifiers are manually escaped via esc_sql
+        $query = sprintf( 'SELECT %s FROM `%s`', $cols_sql, $escaped_table );
+        // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Query constructed with esc_sql escaped identifiers
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Query constructed with manually escaped identifiers
         $results = $wpdb->get_results( $query, ARRAY_A );
 
         // Set headers
         header( 'Content-Type: text/csv' );
-        header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $table . '_export_' . date( 'Y-m-d' ) ) . '.csv"' );
+        header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $table . '_export_' . gmdate( 'Y-m-d' ) ) . '.csv"' );
         header( 'Pragma: no-cache' );
         header( 'Expires: 0' );
 
@@ -88,6 +107,7 @@ function dtv_handle_csv_export() {
             fputcsv( $output, $row );
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Using php://output stream
         fclose( $output );
         exit;
     }
@@ -172,26 +192,26 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/db-backup.php';
 function dtv_admin_page_content() {
     // Check user capabilities
     if ( ! current_user_can( 'manage_options' ) ) {
-        wp_die( __( 'You do not have sufficient permissions to access this page.', 'database-table-viewer' ) );
+        wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'database-table-viewer' ) );
     }
 
     global $wpdb;
     $tables = $wpdb->get_results( 'SHOW TABLES' );
     $tables_in_db = 'Tables_in_' . DB_NAME;
-    $selected_table = isset( $_GET['table'] ) ? sanitize_text_field( $_GET['table'] ) : '';
+    $selected_table = isset( $_GET['table'] ) ? sanitize_text_field( wp_unslash( $_GET['table'] ) ) : '';
     ?>
     <div class="wrap">
-        <h1><?php _e( 'Database Table Viewer', 'database-table-viewer' ); ?></h1>
+        <h1><?php esc_html_e( 'Database Table Viewer', 'database-table-viewer' ); ?></h1>
         <form method="get">
             <input type="hidden" name="page" value="database-table-viewer">
-            <label for="dtv_table_select"><?php _e( 'Select a table:', 'database-table-viewer' ); ?></label>
+            <label for="dtv_table_select"><?php esc_html_e( 'Select a table:', 'database-table-viewer' ); ?></label>
             <select name="table" id="dtv_table_select">
-                <option value=""><?php _e( 'Select a table', 'database-table-viewer' ); ?></option>
+                <option value=""><?php esc_html_e( 'Select a table', 'database-table-viewer' ); ?></option>
                 <?php foreach ( $tables as $table ) : ?>
                     <option value="<?php echo esc_attr( $table->$tables_in_db ); ?>" <?php selected( $selected_table, $table->$tables_in_db ); ?>><?php echo esc_html( $table->$tables_in_db ); ?></option>
                 <?php endforeach; ?>
             </select>
-            <input type="submit" value="<?php _e( 'View Table', 'database-table-viewer' ); ?>" class="button button-primary">
+            <input type="submit" value="<?php esc_attr_e( 'View Table', 'database-table-viewer' ); ?>" class="button button-primary">
         </form>
 
         <?php
@@ -218,20 +238,20 @@ function dtv_admin_page_content() {
         ?>
 
         <details class="dtv-collapsible" open>
-            <summary><?php _e( 'Database Statistics', 'database-table-viewer' ); ?></summary>
+            <summary><?php esc_html_e( 'Database Statistics', 'database-table-viewer' ); ?></summary>
             <div class="dtv-db-stats" style="margin-top: 10px;">
                 <div class="dtv-stat-card">
-                    <h3><?php _e( 'Database Overview', 'database-table-viewer' ); ?></h3>
-                    <p><strong><?php _e( 'Total Tables:', 'database-table-viewer' ); ?></strong> <?php echo intval( $total_tables ); ?></p>
-                    <p><strong><?php _e( 'Total Size:', 'database-table-viewer' ); ?></strong> <?php echo dtv_format_size( $total_size ); ?></p>
-                    <p><strong><?php _e( 'Database Software:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $wpdb->get_var( "SELECT VERSION()" ) ); ?></p>
+                    <h3><?php esc_html_e( 'Database Overview', 'database-table-viewer' ); ?></h3>
+                    <p><strong><?php esc_html_e( 'Total Tables:', 'database-table-viewer' ); ?></strong> <?php echo intval( $total_tables ); ?></p>
+                    <p><strong><?php esc_html_e( 'Total Size:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( dtv_format_size( $total_size ) ); ?></p>
+                    <p><strong><?php esc_html_e( 'Database Software:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $wpdb->get_var( "SELECT VERSION()" ) ); ?></p>
                 </div>
                 <div class="dtv-stat-card">
-                    <h3><?php _e( 'Largest Tables', 'database-table-viewer' ); ?></h3>
+                    <h3><?php esc_html_e( 'Largest Tables', 'database-table-viewer' ); ?></h3>
                     <ul>
                         <?php foreach ( $largest_tables as $table ) : ?>
                             <li>
-                                <strong><?php echo esc_html( $table['name'] ); ?>:</strong> <?php echo dtv_format_size( $table['size'] ); ?>
+                                <strong><?php echo esc_html( $table['name'] ); ?>:</strong> <?php echo esc_html( dtv_format_size( $table['size'] ) ); ?>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -251,7 +271,7 @@ function dtv_admin_page_content() {
             }
 
             if ( ! $table_exists ) {
-                echo '<div class="error"><p>' . __( 'Invalid table selected.', 'database-table-viewer' ) . '</p></div>';
+                echo '<div class="error"><p>' . esc_html__( 'Invalid table selected.', 'database-table-viewer' ) . '</p></div>';
             } else {
                 // Get selected table stats
                 $selected_table_stats = null;
@@ -265,13 +285,13 @@ function dtv_admin_page_content() {
                 if ( $selected_table_stats ) :
                 ?>
                 <details class="dtv-collapsible" open>
-                    <summary><?php _e( 'Table Details', 'database-table-viewer' ); ?></summary>
+                    <summary><?php esc_html_e( 'Table Details', 'database-table-viewer' ); ?></summary>
                     <div class="dtv-table-details" style="margin-top: 10px;">
                         <ul style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0;">
-                            <li><strong><?php _e( 'Rows:', 'database-table-viewer' ); ?></strong> <?php echo number_format( $selected_table_stats['Rows'] ); ?></li>
-                            <li><strong><?php _e( 'Size:', 'database-table-viewer' ); ?></strong> <?php echo dtv_format_size( $selected_table_stats['Data_length'] + $selected_table_stats['Index_length'] ); ?></li>
-                            <li><strong><?php _e( 'Engine:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $selected_table_stats['Engine'] ); ?></li>
-                            <li><strong><?php _e( 'Collation:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $selected_table_stats['Collation'] ); ?></li>
+                            <li><strong><?php esc_html_e( 'Rows:', 'database-table-viewer' ); ?></strong> <?php echo number_format( $selected_table_stats['Rows'] ); ?></li>
+                            <li><strong><?php esc_html_e( 'Size:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( dtv_format_size( $selected_table_stats['Data_length'] + $selected_table_stats['Index_length'] ) ); ?></li>
+                            <li><strong><?php esc_html_e( 'Engine:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $selected_table_stats['Engine'] ); ?></li>
+                            <li><strong><?php esc_html_e( 'Collation:', 'database-table-viewer' ); ?></strong> <?php echo esc_html( $selected_table_stats['Collation'] ); ?></li>
                         </ul>
                     </div>
                 </details>
@@ -283,19 +303,30 @@ function dtv_admin_page_content() {
                 $valid_tables = array_map( function( $row ) { return $row[0]; }, $all_tables );
                 
                 if ( ! in_array( $selected_table, $valid_tables, true ) ) {
-                    echo '<div class="error"><p>' . __( 'Invalid table selected.', 'database-table-viewer' ) . '</p></div>';
+                    echo '<div class="error"><p>' . esc_html__( 'Invalid table selected.', 'database-table-viewer' ) . '</p></div>';
                     return;
                 }
+                // Untaint selected table
+                $selected_table = $valid_tables[ array_search( $selected_table, $valid_tables ) ];
 
                 // Fetch all columns
                 $columns = $wpdb->get_results( "SHOW COLUMNS FROM `" . esc_sql( $selected_table ) . "`" );
                 $all_column_names = array_map( function( $col ) { return $col->Field; }, $columns );
 
                 // Handle column selection
-                $selected_columns = isset( $_GET['columns'] ) ? (array) $_GET['columns'] : $all_column_names;
+                $selected_columns = isset( $_GET['columns'] ) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_GET['columns'] ) ) : $all_column_names;
                 // Sanitize selected columns
                 $selected_columns = array_intersect( $selected_columns, $all_column_names );
                 
+                // Untaint selected columns
+                $valid_selected_columns = array();
+                foreach ( $selected_columns as $col ) {
+                    if ( in_array( $col, $all_column_names, true ) ) {
+                        $valid_selected_columns[] = $col;
+                    }
+                }
+                $selected_columns = $valid_selected_columns;
+
                 if ( empty( $selected_columns ) ) {
                     $selected_columns = $all_column_names;
                 }
@@ -303,14 +334,14 @@ function dtv_admin_page_content() {
                 // Column Selector UI
                 ?>
                 <details class="dtv-collapsible">
-                    <summary><?php _e( 'Manage Columns', 'database-table-viewer' ); ?></summary>
+                    <summary><?php esc_html_e( 'Manage Columns', 'database-table-viewer' ); ?></summary>
                     <form method="get" style="margin-top: 10px;">
                         <input type="hidden" name="page" value="database-table-viewer">
                         <input type="hidden" name="table" value="<?php echo esc_attr( $selected_table ); ?>">
                         
                         <div style="margin-bottom: 10px;">
-                            <button type="button" id="dtv-select-all" class="button button-small"><?php _e( 'Select All', 'database-table-viewer' ); ?></button>
-                            <button type="button" id="dtv-deselect-all" class="button button-small"><?php _e( 'Deselect All', 'database-table-viewer' ); ?></button>
+                            <button type="button" id="dtv-select-all" class="button button-small"><?php esc_html_e( 'Select All', 'database-table-viewer' ); ?></button>
+                            <button type="button" id="dtv-deselect-all" class="button button-small"><?php esc_html_e( 'Deselect All', 'database-table-viewer' ); ?></button>
                         </div>
 
                         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;">
@@ -322,8 +353,8 @@ function dtv_admin_page_content() {
                             <?php endforeach; ?>
                         </div>
                         <p class="submit">
-                            <input type="submit" value="<?php _e( 'Apply Columns', 'database-table-viewer' ); ?>" class="button button-secondary">
-                            <button type="submit" name="dtv_export" value="csv" class="button button-primary"><?php _e( 'Export CSV', 'database-table-viewer' ); ?></button>
+                            <input type="submit" value="<?php esc_attr_e( 'Apply Columns', 'database-table-viewer' ); ?>" class="button button-secondary">
+                            <button type="submit" name="dtv_export" value="csv" class="button button-primary"><?php esc_html_e( 'Export CSV', 'database-table-viewer' ); ?></button>
                             <input type="hidden" name="dtv_export_nonce" value="<?php echo esc_attr( wp_create_nonce( 'dtv_csv_export' ) ); ?>">
                         </p>
                     </form>
@@ -335,8 +366,17 @@ function dtv_admin_page_content() {
                 $offset = ( $paged - 1 ) * $per_page;
                 
                 // Construct query with selected columns
-                $cols_sql = '`' . implode( '`, `', array_map( 'esc_sql', $selected_columns ) ) . '`';
-                $query = $wpdb->prepare( "SELECT {$cols_sql} FROM `" . esc_sql( $selected_table ) . "` LIMIT %d OFFSET %d", $per_page, $offset );
+                $escaped_cols = array_map( 'esc_sql', $selected_columns );
+                $cols_sql = '`' . implode( '`, `', $escaped_cols ) . '`';
+                $escaped_table = esc_sql( $selected_table );
+                
+                // Use prepare for LIMIT and OFFSET, but identifiers must be interpolated
+                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Table/column identifiers are manually escaped via esc_sql
+                $query = sprintf( 'SELECT %s FROM `%s` LIMIT %%d OFFSET %%d', $cols_sql, $escaped_table );
+                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Query template constructed above with escaped identifiers
+                $query = $wpdb->prepare( $query, $per_page, $offset );
+                // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- Query uses esc_sql for identifiers and prepare for values
+                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Query uses prepare() for values, manual escaping for identifiers
                 $results = $wpdb->get_results( $query, ARRAY_A );
 
                 if ( $wpdb->last_error ) {
@@ -362,13 +402,13 @@ function dtv_admin_page_content() {
                                     <?php foreach ( $row as $key => $value ) : ?>
                                         <td>
                                             <?php
-                                            $content = esc_html( $value );
+                                            $content = $value;
                                             if ( strlen( $content ) > 100 ) {
-                                                $short_content = substr( $content, 0, 100 );
-                                                echo '<span>' . $short_content . '... <a href="#" class="read-more">' . __( 'Read more', 'database-table-viewer' ) . '</a></span>';
-                                                echo '<span style="display: none;">' . $content . ' <a href="#" class="show-less">' . __( 'Show less', 'database-table-viewer' ) . '</a></span>';
+                                                $short_content = mb_substr( $content, 0, 100 );
+                                                echo '<span>' . esc_html( $short_content ) . '... <a href="#" class="read-more">' . esc_html__( 'Read more', 'database-table-viewer' ) . '</a></span>';
+                                                echo '<span style="display: none;">' . esc_html( $content ) . ' <a href="#" class="show-less">' . esc_html__( 'Show less', 'database-table-viewer' ) . '</a></span>';
                                             } else {
-                                                echo $content;
+                                                echo esc_html( $content );
                                             }
                                             ?>
                                         </td>
@@ -391,12 +431,14 @@ function dtv_admin_page_content() {
                     ) );
 
                     if ( $page_links ) {
-                        echo '<div class="tablenav"><div class="tablenav-pages" style="margin: 1em 0">' . $page_links . '</div></div>';
+                        echo '<div class="tablenav"><div class="tablenav-pages" style="margin: 1em 0">';
+                        echo wp_kses_post( $page_links );
+                        echo '</div></div>';
                     }
                 }
                 ?>
             <?php else : ?>
-                <p><?php _e( 'No data in this table.', 'database-table-viewer' ); ?></p>
+                <p><?php esc_html_e( 'No data in this table.', 'database-table-viewer' ); ?></p>
             <?php endif; ?>
                 <?php } ?>
             <?php } ?>
