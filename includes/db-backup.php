@@ -1,6 +1,6 @@
 <?php
 // If this file is called directly, abort.
-if ( ! defined( 'WPINC' ) ) {
+if (! defined('WPINC')) {
     die;
 }
 
@@ -8,125 +8,128 @@ if ( ! defined( 'WPINC' ) ) {
 
 
 // Initialize backup directory
-function dtv_init_backup_dir() {
+function mrdtv_init_backup_dir()
+{
     $upload_dir = wp_upload_dir();
-    
+
     // Get or create randomized directory name
-    $dir_name = get_option( 'dtv_backup_dir_name' );
-    if ( ! $dir_name ) {
-        $dir_name = 'dtv-backups-' . wp_generate_password( 12, false );
-        update_option( 'dtv_backup_dir_name', $dir_name );
+    $dir_name = get_option('dtv_backup_dir_name');
+    if (! $dir_name) {
+        $dir_name = 'dtv-backups-' . wp_generate_password(12, false);
+        update_option('dtv_backup_dir_name', $dir_name);
     }
-    
+
     $backup_dir = $upload_dir['basedir'] . '/' . $dir_name;
 
-    if ( ! file_exists( $backup_dir ) ) {
-        wp_mkdir_p( $backup_dir );
+    if (! file_exists($backup_dir)) {
+        wp_mkdir_p($backup_dir);
     }
 
     // Secure the directory with .htaccess
     $htaccess_file = $backup_dir . '/.htaccess';
-    if ( ! file_exists( $htaccess_file ) ) {
-        file_put_contents( $htaccess_file, "Order Deny,Allow\nDeny from all" );
+    if (! file_exists($htaccess_file)) {
+        file_put_contents($htaccess_file, "Order Deny,Allow\nDeny from all");
     }
 
     // Add index.php to prevent directory listing
     $index_file = $backup_dir . '/index.php';
-    if ( ! file_exists( $index_file ) ) {
-        file_put_contents( $index_file, "<?php // Silence is golden." );
+    if (! file_exists($index_file)) {
+        file_put_contents($index_file, "<?php // Silence is golden.");
     }
 
     return $backup_dir;
 }
 
 // Handle Backup Actions (Create, Download, Delete, Dismiss Notice)
-function dtv_handle_backup_actions() {
-    if ( ! current_user_can( 'manage_options' ) ) {
+function mrdtv_handle_backup_actions()
+{
+    if (! current_user_can('manage_options')) {
         return;
     }
 
     // Dismiss Nginx Notice
-    if ( isset( $_GET['dtv_action'] ) && $_GET['dtv_action'] === 'dismiss_nginx' ) {
-        if ( check_admin_referer( 'dtv_dismiss_nginx' ) ) {
-            update_option( 'dtv_dismiss_nginx_notice', 1 );
-            wp_safe_redirect( remove_query_arg( array( 'dtv_action', '_wpnonce' ) ) );
+    if (isset($_GET['mrdtv_action']) && $_GET['mrdtv_action'] === 'dismiss_nginx') {
+        if (check_admin_referer('mrdtv_dismiss_nginx')) {
+            update_option('mrdtv_dismiss_nginx_notice', 1);
+            wp_safe_redirect(remove_query_arg(array('mrdtv_action', '_wpnonce')));
             exit;
         }
     }
 
     // Create Backup
-    if ( isset( $_POST['dtv_create_backup'] ) && check_admin_referer( 'dtv_create_backup', 'dtv_nonce' ) ) {
-        dtv_create_backup();
+    if (isset($_POST['mrdtv_create_backup']) && check_admin_referer('mrdtv_create_backup', 'mrdtv_nonce')) {
+        mrdtv_create_backup();
     }
 
     // Delete Backup
-    if ( isset( $_GET['dtv_action'] ) && $_GET['dtv_action'] === 'delete' && isset( $_GET['file'] ) ) {
-        if ( check_admin_referer( 'dtv_delete_backup_' . sanitize_file_name( wp_unslash( $_GET['file'] ) ) ) ) {
-            $file = sanitize_file_name( wp_unslash( $_GET['file'] ) );
-            $backup_dir = dtv_init_backup_dir();
+    if (isset($_GET['mrdtv_action']) && $_GET['mrdtv_action'] === 'delete' && isset($_GET['file'])) {
+        if (check_admin_referer('mrdtv_delete_backup_' . sanitize_file_name(wp_unslash($_GET['file'])))) {
+            $file = sanitize_file_name(wp_unslash($_GET['file']));
+            $backup_dir = mrdtv_init_backup_dir();
             $file_path = $backup_dir . '/' . $file;
 
-            if ( file_exists( $file_path ) ) {
-                wp_delete_file( $file_path );
-                add_settings_error( 'dtv_messages', 'dtv_message', __( 'Backup deleted successfully.', 'database-table-viewer' ), 'updated' );
+            if (file_exists($file_path)) {
+                wp_delete_file($file_path);
+                add_settings_error('mrdtv_messages', 'mrdtv_message', __('Backup deleted successfully.', 'database-table-viewer'), 'updated');
             }
         }
     }
 
     // Download Backup
-    if ( isset( $_GET['dtv_action'] ) && $_GET['dtv_action'] === 'download' && isset( $_GET['file'] ) ) {
-        if ( check_admin_referer( 'dtv_download_backup_' . sanitize_file_name( wp_unslash( $_GET['file'] ) ) ) ) {
-            $file = sanitize_file_name( wp_unslash( $_GET['file'] ) );
-            $backup_dir = dtv_init_backup_dir();
+    if (isset($_GET['mrdtv_action']) && $_GET['mrdtv_action'] === 'download' && isset($_GET['file'])) {
+        if (check_admin_referer('mrdtv_download_backup_' . sanitize_file_name(wp_unslash($_GET['file'])))) {
+            $file = sanitize_file_name(wp_unslash($_GET['file']));
+            $backup_dir = mrdtv_init_backup_dir();
             $file_path = $backup_dir . '/' . $file;
 
-            if ( file_exists( $file_path ) ) {
-                header( 'Content-Description: File Transfer' );
-                header( 'Content-Type: application/octet-stream' );
-                header( 'Content-Disposition: attachment; filename="' . basename( $file_path ) . '"' );
-                header( 'Expires: 0' );
-                header( 'Cache-Control: must-revalidate' );
-                header( 'Pragma: public' );
-                header( 'Content-Length: ' . filesize( $file_path ) );
+            if (file_exists($file_path)) {
+                header('Content-Description: File Transfer');
+                header('Content-Type: application/octet-stream');
+                header('Content-Disposition: attachment; filename="' . basename($file_path) . '"');
+                header('Expires: 0');
+                header('Cache-Control: must-revalidate');
+                header('Pragma: public');
+                header('Content-Length: ' . filesize($file_path));
                 // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Direct output for file download
-                readfile( $file_path );
+                readfile($file_path);
                 exit;
             }
         }
     }
 }
-add_action( 'admin_init', 'dtv_handle_backup_actions' );
+add_action('admin_init', 'mrdtv_handle_backup_actions');
 
 // Create Backup Logic
-function dtv_create_backup() {
+function mrdtv_create_backup()
+{
     global $wpdb;
-    $tables = $wpdb->get_results( 'SHOW TABLES', ARRAY_N );
+    $tables = $wpdb->get_results('SHOW TABLES', ARRAY_N);
     $output = "-- Database Backup generated by Database Table Viewer\n";
-    $output .= "-- Date: " . gmdate( 'Y-m-d H:i:s' ) . "\n\n";
+    $output .= "-- Date: " . gmdate('Y-m-d H:i:s') . "\n\n";
     $output .= "SET FOREIGN_KEY_CHECKS=0;\n\n";
 
-    foreach ( $tables as $table_row ) {
+    foreach ($tables as $table_row) {
         $table = $table_row[0];
-        
+
         // Structure
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- SHOW CREATE TABLE reads schema, does not modify it
-        $row2 = $wpdb->get_row( 'SHOW CREATE TABLE `' . esc_sql( $table ) . '`', ARRAY_N );
+        $row2 = $wpdb->get_row('SHOW CREATE TABLE `' . esc_sql($table) . '`', ARRAY_N);
         $output .= "\n-- Table structure for table `" . $table . "`\n";
         $output .= "DROP TABLE IF EXISTS `" . $table . "`;\n";
         $output .= $row2[1] . ";\n\n";
 
         // Data
-        $rows = $wpdb->get_results( "SELECT * FROM `" . esc_sql( $table ) . "`", ARRAY_N );
-        if ( $rows ) {
+        $rows = $wpdb->get_results("SELECT * FROM `" . esc_sql($table) . "`", ARRAY_N);
+        if ($rows) {
             $output .= "-- Dumping data for table `" . $table . "`\n";
-            foreach ( $rows as $row ) {
-                $values = array_map( function( $value ) use ( $wpdb ) {
-                    if ( is_null( $value ) ) {
+            foreach ($rows as $row) {
+                $values = array_map(function ($value) use ($wpdb) {
+                    if (is_null($value)) {
                         return 'NULL';
                     }
-                    return "'" . esc_sql( $value ) . "'";
-                }, $row );
-                $output .= "INSERT INTO `" . $table . "` VALUES (" . implode( ', ', $values ) . ");\n";
+                    return "'" . esc_sql($value) . "'";
+                }, $row);
+                $output .= "INSERT INTO `" . $table . "` VALUES (" . implode(', ', $values) . ");\n";
             }
             $output .= "\n";
         }
@@ -134,126 +137,127 @@ function dtv_create_backup() {
 
     $output .= "SET FOREIGN_KEY_CHECKS=1;\n";
 
-    $backup_dir = dtv_init_backup_dir();
-    $filename = 'backup-' . gmdate( 'Y-m-d-H-i-s' ) . '.sql';
-    file_put_contents( $backup_dir . '/' . $filename, $output );
+    $backup_dir = mrdtv_init_backup_dir();
+    $filename = 'backup-' . gmdate('Y-m-d-H-i-s') . '.sql';
+    file_put_contents($backup_dir . '/' . $filename, $output);
 
-    add_settings_error( 'dtv_messages', 'dtv_message', __( 'Backup created successfully.', 'database-table-viewer' ), 'updated' );
+    add_settings_error('mrdtv_messages', 'mrdtv_message', __('Backup created successfully.', 'database-table-viewer'), 'updated');
 }
 
 // Render Backup Page
-function dtv_backup_page_content() {
-    if ( ! current_user_can( 'manage_options' ) ) {
-        wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'database-table-viewer' ) );
+function mrdtv_backup_page_content()
+{
+    if (! current_user_can('manage_options')) {
+        wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'database-table-viewer'));
     }
 
-    $backup_dir = dtv_init_backup_dir();
-    $files = array_diff( scandir( $backup_dir ), array( '.', '..', '.htaccess', 'index.php' ) );
-    rsort( $files ); // Newest first
+    $backup_dir = mrdtv_init_backup_dir();
+    $files = array_diff(scandir($backup_dir), array('.', '..', '.htaccess', 'index.php'));
+    rsort($files); // Newest first
 
     // Disk Space Calculations
-    $total_space = disk_total_space( $backup_dir );
-    $free_space = disk_free_space( $backup_dir );
+    $total_space = disk_total_space($backup_dir);
+    $free_space = disk_free_space($backup_dir);
     $used_space = $total_space - $free_space;
     $backup_usage = 0;
-    foreach ( $files as $file ) {
-        $backup_usage += filesize( $backup_dir . '/' . $file );
+    foreach ($files as $file) {
+        $backup_usage += filesize($backup_dir . '/' . $file);
     }
 
     // Estimate DB size for warning
     global $wpdb;
     $db_size = 0;
-    $status = $wpdb->get_results( 'SHOW TABLE STATUS', ARRAY_A );
-    foreach ( $status as $row ) {
+    $status = $wpdb->get_results('SHOW TABLE STATUS', ARRAY_A);
+    foreach ($status as $row) {
         $db_size += $row['Data_length'] + $row['Index_length'];
     }
-    
+
     // Warning threshold: 2x DB size
-    $space_warning = ( $free_space < ( $db_size * 2 ) );
-    
+    $space_warning = ($free_space < ($db_size * 2));
+
     // Security Status
-    $htaccess_exists = file_exists( $backup_dir . '/.htaccess' );
-    
+    $htaccess_exists = file_exists($backup_dir . '/.htaccess');
+
     // Active HTTP Check
     $upload_dir_info = wp_upload_dir();
-    $backup_url = $upload_dir_info['baseurl'] . '/' . basename( $backup_dir ) . '/index.php';
-    $response = wp_remote_get( $backup_url, array( 'timeout' => 5, 'sslverify' => false ) );
-    $response_code = wp_remote_retrieve_response_code( $response );
-    $is_protected = ( $response_code === 403 );
-    ?>
+    $backup_url = $upload_dir_info['baseurl'] . '/' . basename($backup_dir) . '/index.php';
+    $response = wp_remote_get($backup_url, array('timeout' => 5, 'sslverify' => false));
+    $response_code = wp_remote_retrieve_response_code($response);
+    $is_protected = ($response_code === 403);
+?>
     <div class="wrap">
-        <h1><?php esc_html_e( 'Database Backup', 'database-table-viewer' ); ?></h1>
-        <?php settings_errors( 'dtv_messages' ); ?>
+        <h1><?php esc_html_e('Database Backup', 'database-table-viewer'); ?></h1>
+        <?php settings_errors('mrdtv_messages'); ?>
 
         <!-- Disk Space & Configuration Stats -->
         <div class="card" style="max-width: 100%; margin-top: 20px;">
-            <h2><?php esc_html_e( 'Storage & Security', 'database-table-viewer' ); ?></h2>
+            <h2><?php esc_html_e('Storage & Security', 'database-table-viewer'); ?></h2>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px;">
                 <div>
-                    <strong><?php esc_html_e( 'Total Server Space:', 'database-table-viewer' ); ?></strong><br>
-                    <?php echo esc_html( dtv_format_size( $total_space ) ); ?>
+                    <strong><?php esc_html_e('Total Server Space:', 'database-table-viewer'); ?></strong><br>
+                    <?php echo esc_html(mrdtv_format_size($total_space)); ?>
                 </div>
                 <div>
-                    <strong><?php esc_html_e( 'Free Space:', 'database-table-viewer' ); ?></strong><br>
+                    <strong><?php esc_html_e('Free Space:', 'database-table-viewer'); ?></strong><br>
                     <span style="<?php echo $space_warning ? 'color: #dc3232; font-weight: bold;' : 'color: #46b450; font-weight: bold;'; ?>">
-                        <?php echo esc_html( dtv_format_size( $free_space ) ); ?>
+                        <?php echo esc_html(mrdtv_format_size($free_space)); ?>
                     </span>
                 </div>
                 <div>
-                    <strong><?php esc_html_e( 'Backup Folder Usage:', 'database-table-viewer' ); ?></strong><br>
-                    <?php echo esc_html( dtv_format_size( $backup_usage ) ); ?>
+                    <strong><?php esc_html_e('Backup Folder Usage:', 'database-table-viewer'); ?></strong><br>
+                    <?php echo esc_html(mrdtv_format_size($backup_usage)); ?>
                 </div>
             </div>
 
             <hr>
 
             <p>
-                <strong><?php esc_html_e( 'Backup Directory:', 'database-table-viewer' ); ?></strong><br>
-                <code style="display: block; padding: 10px; background: #f0f0f1; margin-top: 5px; overflow-x: auto;"><?php echo esc_html( $backup_dir ); ?></code>
+                <strong><?php esc_html_e('Backup Directory:', 'database-table-viewer'); ?></strong><br>
+                <code style="display: block; padding: 10px; background: #f0f0f1; margin-top: 5px; overflow-x: auto;"><?php echo esc_html($backup_dir); ?></code>
             </p>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
                 <div>
-                    <strong><?php esc_html_e( 'Apache Protection (.htaccess):', 'database-table-viewer' ); ?></strong><br>
-                    <?php if ( $htaccess_exists ) : ?>
+                    <strong><?php esc_html_e('Apache Protection (.htaccess):', 'database-table-viewer'); ?></strong><br>
+                    <?php if ($htaccess_exists) : ?>
                         <span style="color: #46b450; font-weight: bold;">
-                            <span class="dashicons dashicons-yes" style="vertical-align: middle;"></span> <?php esc_html_e( 'Active', 'database-table-viewer' ); ?>
+                            <span class="dashicons dashicons-yes" style="vertical-align: middle;"></span> <?php esc_html_e('Active', 'database-table-viewer'); ?>
                         </span>
                     <?php else : ?>
                         <span style="color: #dc3232; font-weight: bold;">
-                            <span class="dashicons dashicons-no" style="vertical-align: middle;"></span> <?php esc_html_e( 'Missing', 'database-table-viewer' ); ?>
+                            <span class="dashicons dashicons-no" style="vertical-align: middle;"></span> <?php esc_html_e('Missing', 'database-table-viewer'); ?>
                         </span>
                     <?php endif; ?>
                 </div>
                 <div>
-                    <strong><?php esc_html_e( 'Public Access Check:', 'database-table-viewer' ); ?></strong><br>
-                    <?php if ( $is_protected ) : ?>
+                    <strong><?php esc_html_e('Public Access Check:', 'database-table-viewer'); ?></strong><br>
+                    <?php if ($is_protected) : ?>
                         <span style="color: #46b450; font-weight: bold;">
-                            <span class="dashicons dashicons-shield" style="vertical-align: middle;"></span> <?php esc_html_e( 'Protected (403 Forbidden)', 'database-table-viewer' ); ?>
+                            <span class="dashicons dashicons-shield" style="vertical-align: middle;"></span> <?php esc_html_e('Protected (403 Forbidden)', 'database-table-viewer'); ?>
                         </span>
-                    <?php elseif ( $response_code === 200 ) : ?>
+                    <?php elseif ($response_code === 200) : ?>
                         <span style="color: #dc3232; font-weight: bold;">
-                            <span class="dashicons dashicons-warning" style="vertical-align: middle;"></span> <?php esc_html_e( 'Vulnerable (Accessible)', 'database-table-viewer' ); ?>
+                            <span class="dashicons dashicons-warning" style="vertical-align: middle;"></span> <?php esc_html_e('Vulnerable (Accessible)', 'database-table-viewer'); ?>
                         </span>
                     <?php else : ?>
                         <span style="color: #ffb900; font-weight: bold;">
-                            <span class="dashicons dashicons-info" style="vertical-align: middle;"></span> <?php 
-                            /* translators: %s: HTTP response code number */
-                            printf( esc_html__( 'Unknown Status (Code: %s)', 'database-table-viewer' ), esc_html( $response_code ) ); 
-                            ?>
+                            <span class="dashicons dashicons-info" style="vertical-align: middle;"></span> <?php
+                                                                                                            /* translators: %s: HTTP response code number */
+                                                                                                            printf(esc_html__('Unknown Status (Code: %s)', 'database-table-viewer'), esc_html($response_code));
+                                                                                                            ?>
                         </span>
                     <?php endif; ?>
                 </div>
                 <div>
-                    <strong><?php esc_html_e( 'Nginx Configuration:', 'database-table-viewer' ); ?></strong><br>
-                    <?php 
-                    $rel_path = str_replace( ABSPATH, '/', $backup_dir );
+                    <strong><?php esc_html_e('Nginx Configuration:', 'database-table-viewer'); ?></strong><br>
+                    <?php
+                    $rel_path = str_replace(ABSPATH, '/', $backup_dir);
                     ?>
                     <details>
-                        <summary style="cursor: pointer; color: #0073aa;"><?php esc_html_e( 'Show Instructions', 'database-table-viewer' ); ?></summary>
-                        <p style="margin-top: 5px; font-size: 12px;"><?php esc_html_e( 'Add this to your Nginx config:', 'database-table-viewer' ); ?></p>
+                        <summary style="cursor: pointer; color: #0073aa;"><?php esc_html_e('Show Instructions', 'database-table-viewer'); ?></summary>
+                        <p style="margin-top: 5px; font-size: 12px;"><?php esc_html_e('Add this to your Nginx config:', 'database-table-viewer'); ?></p>
                         <pre style="background: #f0f0f1; padding: 10px; border: 1px solid #ccc; font-size: 11px; overflow-x: auto;">
-location ^~ <?php echo esc_html( $rel_path ); ?>/ {
+location ^~ <?php echo esc_html($rel_path); ?>/ {
     deny all;
     return 403;
 }</pre>
@@ -261,76 +265,78 @@ location ^~ <?php echo esc_html( $rel_path ); ?>/ {
                 </div>
             </div>
 
-            <?php if ( $space_warning ) : ?>
+            <?php if ($space_warning) : ?>
                 <div class="notice notice-warning inline" style="margin: 10px 0 0 0;">
                     <p>
-                        <strong><?php esc_html_e( 'Warning:', 'database-table-viewer' ); ?></strong> 
-                        <?php esc_html_e( 'Low disk space detected. Ensure you have enough space (at least 2x database size) before creating a new backup.', 'database-table-viewer' ); ?>
+                        <strong><?php esc_html_e('Warning:', 'database-table-viewer'); ?></strong>
+                        <?php esc_html_e('Low disk space detected. Ensure you have enough space (at least 2x database size) before creating a new backup.', 'database-table-viewer'); ?>
                     </p>
                 </div>
             <?php endif; ?>
         </div>
 
         <!-- Nginx Security Notice -->
-        <?php 
-        $show_nginx_notice = ! get_option( 'dtv_dismiss_nginx_notice' ) && isset( $_SERVER['SERVER_SOFTWARE'] ) && strpos( strtolower( $_SERVER['SERVER_SOFTWARE'] ), 'nginx' ) !== false;
-        if ( $show_nginx_notice ) : 
-            $dismiss_url = wp_nonce_url( add_query_arg( 'dtv_action', 'dismiss_nginx' ), 'dtv_dismiss_nginx' );
+        <?php
+        $show_nginx_notice = ! get_option('mrdtv_dismiss_nginx_notice') && isset($_SERVER['SERVER_SOFTWARE']) && strpos(strtolower(sanitize_text_field(wp_unslash($_SERVER['SERVER_SOFTWARE']))), 'nginx') !== false;
+        if ($show_nginx_notice) :
+            $dismiss_url = wp_nonce_url(add_query_arg('mrdtv_action', 'dismiss_nginx'), 'mrdtv_dismiss_nginx');
             $upload_dir = wp_upload_dir();
-            $rel_path = str_replace( ABSPATH, '/', $backup_dir );
+            $rel_path = str_replace(ABSPATH, '/', $backup_dir);
         ?>
             <div class="notice notice-info is-dismissible" style="margin-top: 20px; position: relative;">
-                <p><strong><?php esc_html_e( 'Nginx Detected:', 'database-table-viewer' ); ?></strong></p>
-                <p><?php esc_html_e( 'An .htaccess file has been created to protect your backups on Apache servers. However, since you are using Nginx, .htaccess files are ignored.', 'database-table-viewer' ); ?></p>
-                <p><?php esc_html_e( 'To secure your backups, please add the following to your Nginx configuration block:', 'database-table-viewer' ); ?></p>
+                <p><strong><?php esc_html_e('Nginx Detected:', 'database-table-viewer'); ?></strong></p>
+                <p><?php esc_html_e('An .htaccess file has been created to protect your backups on Apache servers. However, since you are using Nginx, .htaccess files are ignored.', 'database-table-viewer'); ?></p>
+                <p><?php esc_html_e('To secure your backups, please add the following to your Nginx configuration block:', 'database-table-viewer'); ?></p>
                 <pre style="background: #f0f0f1; padding: 10px; border: 1px solid #ccc;">
-location ^~ <?php echo esc_html( $rel_path ); ?>/ {
+location ^~ <?php echo esc_html($rel_path); ?>/ {
     deny all;
     return 403;
 }</pre>
-                <a href="<?php echo esc_url( $dismiss_url ); ?>" class="notice-dismiss" style="text-decoration: none;">
-                    <span class="screen-reader-text"><?php esc_html_e( 'Dismiss this notice.', 'database-table-viewer' ); ?></span>
+                <a href="<?php echo esc_url($dismiss_url); ?>" class="notice-dismiss" style="text-decoration: none;">
+                    <span class="screen-reader-text"><?php esc_html_e('Dismiss this notice.', 'database-table-viewer'); ?></span>
                 </a>
             </div>
         <?php endif; ?>
 
         <div class="card" style="max-width: 100%; margin-top: 20px;">
-            <h2><?php esc_html_e( 'Create New Backup', 'database-table-viewer' ); ?></h2>
-            <p><?php esc_html_e( 'Create a full SQL backup of your database. The file will be saved on the server.', 'database-table-viewer' ); ?></p>
+            <h2><?php esc_html_e('Create New Backup', 'database-table-viewer'); ?></h2>
+            <p><?php esc_html_e('Create a full SQL backup of your database. The file will be saved on the server.', 'database-table-viewer'); ?></p>
             <form method="post">
-                <?php wp_nonce_field( 'dtv_create_backup', 'dtv_nonce' ); ?>
-                <input type="submit" name="dtv_create_backup" class="button button-primary" value="<?php esc_attr_e( 'Create Backup', 'database-table-viewer' ); ?>">
+                <?php wp_nonce_field('mrdtv_create_backup', 'mrdtv_nonce'); ?>
+                <input type="submit" name="mrdtv_create_backup" class="button button-primary" value="<?php esc_attr_e('Create Backup', 'database-table-viewer'); ?>">
             </form>
         </div>
 
-        <h2 style="margin-top: 30px;"><?php esc_html_e( 'Existing Backups', 'database-table-viewer' ); ?></h2>
+        <h2 style="margin-top: 30px;"><?php esc_html_e('Existing Backups', 'database-table-viewer'); ?></h2>
         <table class="wp-list-table widefat fixed striped">
             <thead>
                 <tr>
-                    <th><?php esc_html_e( 'Filename', 'database-table-viewer' ); ?></th>
-                    <th><?php esc_html_e( 'Size', 'database-table-viewer' ); ?></th>
-                    <th><?php esc_html_e( 'Date', 'database-table-viewer' ); ?></th>
-                    <th><?php esc_html_e( 'Actions', 'database-table-viewer' ); ?></th>
+                    <th><?php esc_html_e('Filename', 'database-table-viewer'); ?></th>
+                    <th><?php esc_html_e('Size', 'database-table-viewer'); ?></th>
+                    <th><?php esc_html_e('Date', 'database-table-viewer'); ?></th>
+                    <th><?php esc_html_e('Actions', 'database-table-viewer'); ?></th>
                 </tr>
             </thead>
             <tbody>
-                <?php if ( empty( $files ) ) : ?>
-                    <tr><td colspan="4"><?php esc_html_e( 'No backups found.', 'database-table-viewer' ); ?></td></tr>
+                <?php if (empty($files)) : ?>
+                    <tr>
+                        <td colspan="4"><?php esc_html_e('No backups found.', 'database-table-viewer'); ?></td>
+                    </tr>
                 <?php else : ?>
-                    <?php foreach ( $files as $file ) : 
+                    <?php foreach ($files as $file) :
                         $file_path = $backup_dir . '/' . $file;
-                        $size = dtv_format_size( filesize( $file_path ) );
-                        $date = gmdate( 'Y-m-d H:i:s', filemtime( $file_path ) );
-                        $download_url = wp_nonce_url( add_query_arg( array( 'dtv_action' => 'download', 'file' => $file ) ), 'dtv_download_backup_' . $file );
-                        $delete_url = wp_nonce_url( add_query_arg( array( 'dtv_action' => 'delete', 'file' => $file ) ), 'dtv_delete_backup_' . $file );
+                        $size = mrdtv_format_size(filesize($file_path));
+                        $date = gmdate('Y-m-d H:i:s', filemtime($file_path));
+                        $download_url = wp_nonce_url(add_query_arg(array('mrdtv_action' => 'download', 'file' => $file)), 'mrdtv_download_backup_' . $file);
+                        $delete_url = wp_nonce_url(add_query_arg(array('mrdtv_action' => 'delete', 'file' => $file)), 'mrdtv_delete_backup_' . $file);
                     ?>
                         <tr>
-                            <td><?php echo esc_html( $file ); ?></td>
-                            <td><?php echo esc_html( $size ); ?></td>
-                            <td><?php echo esc_html( $date ); ?></td>
+                            <td><?php echo esc_html($file); ?></td>
+                            <td><?php echo esc_html($size); ?></td>
+                            <td><?php echo esc_html($date); ?></td>
                             <td>
-                                <a href="<?php echo esc_url( $download_url ); ?>" class="button"><?php esc_html_e( 'Download', 'database-table-viewer' ); ?></a>
-                                <a href="<?php echo esc_url( $delete_url ); ?>" class="button button-link-delete" onclick="return confirm('<?php echo esc_js( __( 'Are you sure you want to delete this backup?', 'database-table-viewer' ) ); ?>');">
+                                <a href="<?php echo esc_url($download_url); ?>" class="button"><?php esc_html_e('Download', 'database-table-viewer'); ?></a>
+                                <a href="<?php echo esc_url($delete_url); ?>" class="button button-link-delete" onclick="return confirm('<?php echo esc_js(__('Are you sure you want to delete this backup?', 'database-table-viewer')); ?>');">
                                     <span class="dashicons dashicons-trash" style="margin-top: 4px;"></span>
                                 </a>
                             </td>
@@ -340,5 +346,5 @@ location ^~ <?php echo esc_html( $rel_path ); ?>/ {
             </tbody>
         </table>
     </div>
-    <?php
+<?php
 }

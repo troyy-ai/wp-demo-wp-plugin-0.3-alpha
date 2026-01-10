@@ -2,7 +2,7 @@
  * Database Table Viewer Admin Styles
  */
 
-#dtv_table_select {
+#mrdtv_table_select {
     min-width: 200px;
 }
 
@@ -26,7 +26,7 @@
     color: #0d4671;
 }
 
-.dtv-table-container {
+.mrdtv-table-container {
     overflow: auto;
     max-height: 500px;
     /* Approx 10-12 lines */
@@ -35,7 +35,7 @@
     box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
 }
 
-.dtv-table-container table {
+.mrdtv-table-container table {
     min-width: 1200px;
     table-layout: auto;
     border: none;
@@ -56,32 +56,32 @@
     color: #fff;
 }
 
-.dtv-db-stats {
+.mrdtv-db-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 20px;
     margin-bottom: 20px;
 }
 
-.dtv-stat-card {
+.mrdtv-stat-card {
     background: #fff;
     border: 1px solid #c3c4c7;
     padding: 15px;
     box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
 }
 
-.dtv-stat-card h3 {
+.mrdtv-stat-card h3 {
     margin-top: 0;
     border-bottom: 1px solid #f0f0f1;
     padding-bottom: 10px;
 }
 
-.dtv-stat-card ul {
+.mrdtv-stat-card ul {
     margin: 0;
     padding-left: 20px;
 }
 
-.dtv-collapsible {
+.mrdtv-collapsible {
     margin-bottom: 15px;
     background: #fff;
     border: 1px solid #c3c4c7;
@@ -89,19 +89,19 @@
     margin-top: 20px;
 }
 
-.dtv-collapsible summary {
+.mrdtv-collapsible summary {
     cursor: pointer;
     font-weight: 600;
 }
 
-.dtv-operations-list {
+.mrdtv-operations-list {
     display: flex;
     flex-direction: column;
     gap: 15px;
     margin-top: 20px;
 }
 
-.dtv-operation-row {
+.mrdtv-operation-row {
     display: flex;
     align-items: center;
     background: #fff;
@@ -111,11 +111,11 @@
     gap: 20px;
 }
 
-.dtv-op-action {
+.mrdtv-op-action {
     flex-shrink: 0;
 }
 
-.dtv-op-stats {
+.mrdtv-op-stats {
     flex-shrink: 0;
     min-width: 200px;
     background: #f6f7f7;
@@ -126,34 +126,34 @@
     margin: 0;
 }
 
-.dtv-op-desc {
+.mrdtv-op-desc {
     flex-grow: 1;
 }
 
-.dtv-op-desc h3 {
+.mrdtv-op-desc h3 {
     margin-top: 0;
     margin-bottom: 5px;
 }
 
-.dtv-op-desc p {
+.mrdtv-op-desc p {
     margin: 0;
     color: #646970;
 }
 
-.dtv-op-stats code {
+.mrdtv-op-stats code {
     background: #fff;
     padding: 2px 6px;
     border-radius: 3px;
     border: 1px solid #dcdcde;
 }
 
-.dtv-op-action .button {
+.mrdtv-op-action .button {
     background-color: #1d2327;
     color: #fff;
     border-color: #1d2327;
 }
 
-.dtv-op-action .button:hover {
+.mrdtv-op-action .button:hover {
     background-color: #2c3338;
     border-color: #2c3338;
     color: #fff;

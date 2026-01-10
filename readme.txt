@@ -2,11 +2,10 @@
 Contributors: Dan S.
 Tags: database, table, viewer, admin, debug
 Requires at least: 5.8
-Tested up to: 6.8
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.6-beta
+Stable tag: 1.0
 License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 A plugin to view database tables in the WordPress admin dashboard.
 
@@ -44,6 +43,16 @@ Database Table Viewer allows administrators to easily view the contents of their
 3. Use the 'DB Table Viewer' menu to access the plugin page.
 
 == Changelog ==
+
+= 1.0 =
+*   **Official Release**: First stable release for WordPress.org Plugin Directory.
+*   **WordPress.org Compliance**: Renamed all function, option, and asset prefixes to use unique `mrdtv_` namespace.
+*   **Enhancement**: Improved code organization and UI consistency.
+*   **Fix**: Corrected transient count display to show accurate numbers.
+
+= 0.7-beta =
+*   **WordPress.org Compliance**: Renamed all function, option, and asset prefixes to use unique `mrdtv_` namespace.
+*   **Enhancement**: Improved code organization for WordPress.org Plugin Directory submission.
 
 = 0.6-beta =
 *   **New Feature**: Added "DB Backup" page for creating full database SQL dumps.

@@ -15,9 +15,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    const selectAllBtn = document.getElementById('dtv-select-all');
-    const deselectAllBtn = document.getElementById('dtv-deselect-all');
-    const checkboxes = document.querySelectorAll('.dtv-column-checkbox');
+    const selectAllBtn = document.getElementById('mrdtv-select-all');
+    const deselectAllBtn = document.getElementById('mrdtv-deselect-all');
+    const checkboxes = document.querySelectorAll('.mrdtv-column-checkbox');
 
     if (selectAllBtn) {
         selectAllBtn.addEventListener('click', function () {
